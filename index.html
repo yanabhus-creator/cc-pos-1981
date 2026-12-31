@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CryingCenter 1981 • POS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .app { display: flex; flex: 1; overflow: hidden; }
+
+    /* ฝั่งซ้าย 60%: สแกน & สินค้า */
+    .left-pane { width: 60%; display: flex; flex-direction: column; padding: 16px; border-right: 1px solid #e5e7eb; background: #fff; }
+    .top-bar { display: flex; gap: 10px; margin-bottom: 14px; }
+    .search-input { flex: 1; padding: 14px 16px; font-size: 18px; border: 2px solid #111; border-radius: 10px; outline: none; }
+    .btn-sync { padding: 0 20px; font-size: 16px; font-weight: 600; background: #111; color: #fff; border: none; border-radius: 10px; cursor: pointer; }
+    .product-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: start; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; cursor: pointer; background: #fafafa; transition: 0.1s; }
+    .card:active { transform: scale(0.97); background: #eef2ff; }
+    .card .sku { font-size: 13px; color: #6b7280; }
+    .card .name { font-size: 16px; font-weight: 600; margin: 4px 0; line-height: 1.3; }
+    .card .meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 15px; }
+    .card .price { font-weight: 700; color: #111; }
+    .card .stock { color: #059669; font-size: 13px; }
+
+    /* ฝั่งขวา 40%: ตะกร้า & ชำระเงิน */
+    .right-pane { width: 40%; display: flex; flex-direction: column; padding: 16px; background: #f9fafb; }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cart-header h2 { margin: 0; font-size: 20px; }
+    .btn-clear { background: #fee2e2; color: #b91c1c; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .cart-list { flex: 1; overflow-y: auto; background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 10px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px dashed #e5e7eb; }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+    .qty-ctrl button { width: 34px; height: 34px; font-size: 18px; font-weight: 700; border: 1px solid #d1d5db; background: #fff; border-radius: 8px; cursor: pointer; }
+
+    .summary-box { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 14px; margin-top: 12px; }
+    .row-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 16px; }
+    .row-line.total { font-size: 24px; font-weight: 700; border-top: 2px solid #111; padding-top: 8px; margin-top: 8px; }
+    .discount-input, .cash-input { width: 130px; padding: 6px 10px; font-size: 16px; text-align: right; border: 1px solid #d1d5db; border-radius: 6px; }
+
+    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .pay-btn { padding: 12px 6px; font-size: 15px; font-weight: 600; border: 2px solid #d1d5db; background: #fff; border-radius: 8px; cursor: pointer; }
+    .pay-btn.active { border-color: #111; background: #111; color: #fff; }
+
+    .btn-checkout { width: 100%; padding: 16px; font-size: 20px; font-weight: 700; background: #059669; color: #fff; border: none; border-radius: 10px; cursor: pointer; margin-top: 8px; }
+    .btn-checkout:disabled { background: #9ca3af; }
+
+    .status-bar { height: 40px; background: #111; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 14px; }
+    .status-bar button { background: #374151; color: #fff; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; margin-left: 8px; }
+
+    /* เทมเพลตใบเสร็จ 80mm (ความกว้างพิมพ์จริง 576px) ซ่อนไว้นอกจอ */
+    #receipt-wrapper { position: fixed; left: -9999px; top: 0; }
+    #receipt-template {
+      width: 576px;
+      background: #ffffff;
+      color: #000000;
+      padding: 20px 24px 40px 24px;
+      font-size: 22px;
+      line-height: 1.45;
+    }
+    .rc-center { text-align: center; }
+    .rc-title { font-size: 32px; font-weight: 700; letter-spacing: 1px; }
+    .rc-sub { font-size: 20px; }
+    .rc-divider { border-top: 2px dashed #000; margin: 14px 0; }
+    .rc-row { display: flex; justify-content: space-between; margin: 6px 0; }
+    .rc-item-name { font-weight: 600; }
+    .rc-total { font-size: 28px; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ฝั่งซ้าย: สแกน & รายการสินค้า -->
+  <div class="left-pane">
+    <div class="top-bar">
+      <input id="barcodeInput" class="search-input" placeholder="ยิงบาร์โค้ด หรือพิมพ์ค้นหา SKU / ชื่อสินค้า..." autofocus />
+      <button class="btn-sync" onclick="syncProducts()">🔄 Sync สินค้า</button>
+    </div>
+    <div id="productGrid" class="product-grid">กำลังโหลดข้อมูลสินค้า...</div>
+  </div>
+
+  <!-- ฝั่งขวา: ตะกร้า & รับเงิน -->
+  <div class="right-pane">
+    <div class="cart-header">
+      <h2>🧾 ตะกร้าสินค้า</h2>
+      <button class="btn-clear" onclick="clearCart()">ล้างตะกร้า</button>
+    </div>
+    <div id="cartList" class="cart-list"></div>
+
+    <div class="summary-box">
+      <div class="row-line">
+        <span>ส่วนลดท้ายบิล (บาท)</span>
+        <input id="discountInput" type="number" class="discount-input" value="0" min="0" oninput="renderCart()" />
+      </div>
+      <div class="row-line total">
+        <span>ยอดสุทธิ</span>
+        <span id="netTotalDisplay">฿0</span>
+      </div>
+
+      <div id="payMethods" class="pay-methods"></div>
+
+      <div id="cashSection" class="row-line">
+        <span>รับเงินสด: <input id="cashReceived" type="number" class="cash-input" value="0" oninput="calcChange()" /></span>
+        <strong>ทอน: <span id="changeDisplay">฿0</span></strong>
+      </div>
+
+      <button id="checkoutBtn" class="btn-checkout" onclick="checkout()">💳 รับเงิน & พิมพ์ใบเสร็จ</button>
+    </div>
+  </div>
+</div>
+
+<!-- แถบสถานะล่าง -->
+<div class="status-bar">
+  <span id="statusText">🟢 พร้อมใช้งาน (SUNMI D2s PLUS • 80mm)</span>
+  <div>
+    <span id="lastBillText">บิลล่าสุด: -</span>
+    <button onclick="reprintLastReceipt()">🖨️ พิมพ์ซ้ำบิลล่าสุด</button>
+    <button onclick="openCashDrawer()">💵 เปิดลิ้นชัก</button>
+  </div>
+</div>
+
+<!-- เทมเพลตใบเสร็จ 80mm (576px) -->
+<div id="receipt-wrapper">
+  <div id="receipt-template">
+    <div class="rc-center rc-title">CRYINGCENTER</div>
+    <div class="rc-center rc-sub">1981 Soul&amp;Sold • Bangkok</div>
+    <div class="rc-divider"></div>
+    <div class="rc-row"><span>เลขที่บิล:</span><span id="rc-billno">-</span></div>
+    <div class="rc-row"><span>วันที่/เวลา:</span><span id="rc-date">-</span></div>
+    <div class="rc-row"><span>ชำระโดย:</span><span id="rc-pay">-</span></div>
+    <div class="rc-divider"></div>
+    <div id="rc-items"></div>
+    <div class="rc-divider"></div>
+    <div class="rc-row"><span>รวมย่อย</span><span id="rc-subtotal">0</span></div>
+    <div class="rc-row"><span>ส่วนลด</span><span id="rc-discount">0</span></div>
+    <div class="rc-row rc-total"><span>ยอดสุทธิ</span><span id="rc-net">฿0</span></div>
+    <div id="rc-cash-rows"></div>
+    <div class="rc-divider"></div>
+    <div class="rc-center rc-sub">ขอบคุณที่อุดหนุนครับ</div>
+    <div class="rc-center rc-sub">Thank you for shopping with us!</div>
+  </div>
+</div>
+
+<script>
+  // นำ Web App URL ที่ได้จากการ Deploy POS_API.gs มาวางตรงนี้
+  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycby_EEzhnvSfMK-hyaZDwR1gHSJp3RuJB4K5EXRcVlx33Mf1pRLyi_ICGmGl-TzLUTNRrQ/exec';
+
+  let products = [];
+  let cart = [];
+  let selectedPayment = 'เงินสด';
+  let lastReceiptBase64 = '';
+
+  const barcodeInput = document.getElementById('barcodeInput');
+
+  // โหลดสินค้าตอนเปิดหน้า
+  window.onload = () => {
+    syncProducts();
+    // กด Enter จากเครื่องยิงบาร์โค้ดเพื่อหยิบสินค้าลงตะกร้าทันที
+    barcodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const code = barcodeInput.value.trim().toLowerCase();
+        const found = products.find(p => p.sku.toLowerCase() === code);
+        if (found) {
+          addToCart(found);
+          barcodeInput.value = '';
+          renderProducts(products);
+        }
+      }
+    });
+    barcodeInput.addEventListener('input', () => {
+      const q = barcodeInput.value.trim().toLowerCase();
+      const filtered = products.filter(p =>
+        p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)
+      );
+      renderProducts(filtered);
+    });
+  };
+
+  async function syncProducts() {
+    setStatus('⏳ กำลังซิงค์ข้อมูลสินค้าจาก CC_OP-021126...');
+    try {
+      const res = await fetch(GAS_API_URL);
+      const data = await res.json();
+      if (data.status === 'success') {
+        products = data.products;
+        renderProducts(products);
+        renderPaymentMethods(data.paymentMethods);
+        setStatus(`🟢 ซิงค์สำเร็จ (${products.length} รายการ)`);
+      } else {
+        setStatus('🔴 โหลดข้อมูลไม่สำเร็จ: ' + data.message);
+      }
+    } catch (err) {
+      setStatus('🔴 เชื่อมต่อ Google Sheets ไม่ได้');
+    }
+    barcodeInput.focus();
+  }
+
+  function renderProducts(list) {
+    const grid = document.getElementById('productGrid');
+    grid.innerHTML = list.slice(0, 60).map(p => `
+      <div class="card" onclick='addToCart(${JSON.stringify(p)})'>
+        <div class="sku">${p.sku} ${p.size ? '• ' + p.size : ''}</div>
+        <div class="name">${p.name}</div>
+        <div class="meta">
+          <span class="price">฿${p.price.toLocaleString()}</span>
+          <span class="stock">คงเหลือ ${p.stock}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderPaymentMethods(methods) {
+    const container = document.getElementById('payMethods');
+    container.innerHTML = methods.map(m => `
+      <button class="pay-btn ${m === selectedPayment ? 'active' : ''}" onclick="selectPayment('${m}')">${m}</button>
+    `).join('');
+  }
+
+  function selectPayment(method) {
+    selectedPayment = method;
+    document.querySelectorAll('.pay-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.innerText === method);
+    });
+    document.getElementById('cashSection').style.display = method === 'เงินสด' ? 'flex' : 'none';
+  }
+
+  function addToCart(product) {
+    const existing = cart.find(i => i.sku === product.sku);
+    if (existing) existing.qty++;
+    else cart.push({ ...product, qty: 1 });
+    renderCart();
+    barcodeInput.focus();
+  }
+
+  function updateQty(sku, delta) {
+    const item = cart.find(i => i.sku === sku);
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) cart = cart.filter(i => i.sku !== sku);
+    renderCart();
+  }
+
+  function clearCart() {
+    cart = [];
+    document.getElementById('discountInput').value = 0;
+    document.getElementById('cashReceived').value = 0;
+    renderCart();
+    barcodeInput.focus();
+  }
+
+  function renderCart() {
+    const list = document.getElementById('cartList');
+    if (cart.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:#9ca3af;margin-top:40px;">ยังไม่มีสินค้าในตะกร้า</div>';
+    } else {
+      list.innerHTML = cart.map(item => `
+        <div class="cart-item">
+          <div>
+            <strong>${item.name}</strong> ${item.size ? '(' + item.size + ')' : ''}<br>
+            <small>฿${item.price.toLocaleString()} x ${item.qty} = ฿${(item.price * item.qty).toLocaleString()}</small>
+          </div>
+          <div class="qty-ctrl">
+            <button onclick="updateQty('${item.sku}', -1)">-</button>
+            <span>${item.qty}</span>
+            <button onclick="updateQty('${item.sku}', 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    const { netTotal } = getTotals();
+    document.getElementById('netTotalDisplay').innerText = '฿' + netTotal.toLocaleString();
+    calcChange();
+  }
+
+  function getTotals() {
+    const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+    const discount = Math.max(0, Number(document.getElementById('discountInput').value) || 0);
+    const netTotal = Math.max(0, subtotal - discount);
+    return { subtotal, discount, netTotal };
+  }
+
+  function calcChange() {
+    const { netTotal } = getTotals();
+    const cash = Number(document.getElementById('cashReceived').value) || 0;
+    const change = Math.max(0, cash - netTotal);
+    document.getElementById('changeDisplay').innerText = '฿' + change.toLocaleString();
+  }
+
+  // กดปิดบิล: บันทึกเข้า Google Sheets + พิมพ์ใบเสร็จ 80mm ผ่าน RawBT
+  async function checkout() {
+    if (cart.length === 0) return alert('กรุณาเพิ่มสินค้าก่อนครับ');
+    const btn = document.getElementById('checkoutBtn');
+    btn.disabled = true;
+    btn.innerText = '⏳ กำลังบันทึกบิล...';
+
+    const { subtotal, discount, netTotal } = getTotals();
+    const cash = Number(document.getElementById('cashReceived').value) || 0;
+    const change = Math.max(0, cash - netTotal);
+
+    // เฉลี่ยส่วนลดลงรายการแรก (หรือปรับตามลอจิกเดิมของร้าน)
+    const itemsPayload = cart.map((item, idx) => {
+      const lineDisc = idx === 0 ? discount : 0;
+      return {
+        sku: item.sku,
+        name: item.name,
+        size: item.size,
+        qty: item.qty,
+        price: item.price,
+        discount: lineDisc,
+        netTotal: (item.price * item.qty) - lineDisc
+      };
+    });
+
+    try {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          paymentMethod: selectedPayment,
+          items: itemsPayload
+        })
+      });
+      const result = await res.json();
+
+      if (result.status === 'success') {
+        document.getElementById('lastBillText').innerText = 'บิลล่าสุด: ' + result.billNo;
+        await buildAndPrintReceipt({
+          billNo: result.billNo,
+          timestamp: result.timestamp,
+          paymentMethod: selectedPayment,
+          items: cart,
+          subtotal,
+          discount,
+          netTotal,
+          cash,
+          change
+        });
+        clearCart();
+        setStatus(`🟢 ปิดบิล ${result.billNo} สำเร็จ`);
+      } else {
+        alert('บันทึกไม่สำเร็จ: ' + result.message);
+      }
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '💳 รับเงิน & พิมพ์ใบเสร็จ';
+      barcodeInput.focus();
+    }
+  }
+
+  // สร้างรูปใบเสร็จ 80mm (576px) แล้วส่งพิมพ์ผ่าน RawBT
+  async function buildAndPrintReceipt(data) {
+    document.getElementById('rc-billno').innerText = data.billNo;
+    document.getElementById('rc-date').innerText = data.timestamp;
+    document.getElementById('rc-pay').innerText = data.paymentMethod;
+    document.getElementById('rc-subtotal').innerText = data.subtotal.toLocaleString();
+    document.getElementById('rc-discount').innerText = '-' + data.discount.toLocaleString();
+    document.getElementById('rc-net').innerText = '฿' + data.netTotal.toLocaleString();
+
+    document.getElementById('rc-items').innerHTML = data.items.map(i => `
+      <div class="rc-item-name">${i.name} ${i.size ? '(' + i.size + ')' : ''}</div>
+      <div class="rc-row">
+        <span>${i.qty} x ${i.price.toLocaleString()}</span>
+        <span>${(i.qty * i.price).toLocaleString()}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('rc-cash-rows').innerHTML = data.paymentMethod === 'เงินสด'
+      ? `<div class="rc-row"><span>รับเงินสด</span><span>฿${data.cash.toLocaleString()}</span></div>
+         <div class="rc-row"><span>เงินทอน</span><span>฿${data.change.toLocaleString()}</span></div>`
+      : '';
+
+    const el = document.getElementById('receipt-template');
+    const canvas = await html2canvas(el, { scale: 1, backgroundColor: '#ffffff' });
+    lastReceiptBase64 = canvas.toDataURL('image/png');
+
+    if (data.paymentMethod === 'เงินสด') {
+      openCashDrawer();
+      setTimeout(() => {
+        window.location.href = 'rawbt:' + lastReceiptBase64;
+      }, 450);
+    } else {
+      window.location.href = 'rawbt:' + lastReceiptBase64;
+    }
+  }
+
+  function reprintLastReceipt() {
+    if (!lastReceiptBase64) return alert('ยังไม่มีบิลล่าสุดให้พิมพ์ซ้ำ');
+    window.location.href = 'rawbt:' + lastReceiptBase64;
+  }
+
+  function openCashDrawer() {
+    const kickCmd = '\x1B\x70\x00\x19\xFA';
+    window.location.href = 'rawbt:base64,' + btoa(kickCmd);
+  }
+
+  function setStatus(msg) {
+    document.getElementById('statusText').innerText = msg;
+  }
+</script>
+</body>
+</html>
