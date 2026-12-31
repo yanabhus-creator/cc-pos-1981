@@ -443,6 +443,14 @@
     }
   }
 
+  function triggerRawBT(uri) {
+    const link = document.createElement('a');
+    link.href = uri;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
   async function buildAndPrintReceipt(data) {
     document.getElementById('rc-billno').innerText = data.billNo;
     document.getElementById('rc-date').innerText = data.timestamp;
@@ -468,19 +476,13 @@
     const canvas = await html2canvas(el, { scale: 1, backgroundColor: '#ffffff' });
     lastReceiptBase64 = canvas.toDataURL('image/png');
 
-    if (data.paymentMethod === 'เงินสด') {
-      openCashDrawer();
-      setTimeout(() => {
-        window.location.href = 'rawbt:' + lastReceiptBase64;
-      }, 1200); // <-- จุดที่ 1: เพิ่มเวลาหน่วงจาก 450 เป็น 1200ms
-    } else {
-      window.location.href = 'rawbt:' + lastReceiptBase64;
-    }
+    // สั่งพิมพ์ใบเสร็จตรงๆ ทันที (พักคำสั่งลิ้นชักไว้ก่อนเพื่อไม่ให้ชนกัน)
+    triggerRawBT('rawbt:' + lastReceiptBase64);
   }
 
   function reprintLastReceipt() {
     if (!lastReceiptBase64) return alert('ยังไม่มีบิลล่าสุดให้พิมพ์ซ้ำ');
-    window.location.href = 'rawbt:' + lastReceiptBase64;
+    triggerRawBT('rawbt:' + lastReceiptBase64);
   }
 
   function openCashDrawer() {
