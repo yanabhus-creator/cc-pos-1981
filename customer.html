@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CRYINGCENTER • Customer Display</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Prompt", sans-serif;
+      background: #0a0a0a;
+      color: #ffffff;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* 1. STANDBY MODE */
+    #view-standby {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: radial-gradient(circle at center, #1f1f1f 0%, #090909 100%);
+      text-align: center;
+      padding: 40px;
+    }
+    .brand-title {
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: 8px;
+      margin-bottom: 12px;
+    }
+    .brand-sub {
+      font-size: 22px;
+      color: #a3a3a3;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 36px;
+    }
+    .welcome-pill {
+      padding: 10px 28px;
+      border: 1px solid #333;
+      border-radius: 999px;
+      color: #d4d4d4;
+      font-size: 18px;
+    }
+
+    /* 2. CART & PAYMENT MODE */
+    #view-cart {
+      display: none;
+      height: 100vh;
+      background: #f5f5f5;
+      color: #111111;
+      grid-template-columns: 1.25fr 0.75fr;
+    }
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border-right: 1px solid #e5e5e5;
+      height: 100vh;
+    }
+    .header-bar {
+      padding: 20px 28px;
+      background: #111111;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-brand { font-size: 22px; font-weight: 800; letter-spacing: 3px; }
+    .header-loc { font-size: 14px; color: #a3a3a3; }
+
+    .items-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 28px;
+    }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0;
+      border-bottom: 1px solid #eeeeee;
+    }
+    .item-info { padding-right: 16px; }
+    .item-name { font-size: 20px; font-weight: 600; color: #111; margin-bottom: 4px; }
+    .item-meta { font-size: 16px; color: #666; }
+    .item-total { font-size: 22px; font-weight: 700; white-space: nowrap; }
+
+    .summary-footer {
+      padding: 20px 28px;
+      background: #fafafa;
+      border-top: 2px solid #e5e5e5;
+    }
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 18px;
+      color: #555;
+      margin-bottom: 8px;
+    }
+    .sum-row.discount { color: #dc2626; }
+    .sum-row.net {
+      font-size: 32px;
+      font-weight: 800;
+      color: #111;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #d4d4d4;
+      margin-bottom: 0;
+    }
+
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: #111111;
+      color: #ffffff;
+      text-align: center;
+    }
+    .pay-badge {
+      background: #262626;
+      color: #e5e5e5;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .total-label { font-size: 18px; color: #a3a3a3; margin-bottom: 4px; }
+    .total-big {
+      font-size: 56px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 24px;
+    }
+
+    /* QR PromptPay Card */
+    .qr-card {
+      background: #ffffff;
+      color: #111111;
+      padding: 20px 24px;
+      border-radius: 18px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .qr-header {
+      background: #113566;
+      color: #ffffff;
+      width: 100%;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+    #qr-box {
+      padding: 8px;
+      background: #fff;
+      display: flex;
+      justify-content: center;
+    }
+    .qr-account {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #374151;
+    }
+    .qr-hint {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    /* Cash / Other Info Box */
+    .pay-info-box {
+      width: 100%;
+      max-width: 320px;
+      background: #1c1c1c;
+      border: 1px solid #333;
+      border-radius: 16px;
+      padding: 22px;
+      display: none;
+    }
+    .cash-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 20px;
+      margin-bottom: 10px;
+      color: #d4d4d4;
+    }
+    .cash-line.change {
+      font-size: 28px;
+      font-weight: 800;
+      color: #34d399;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #333;
+      margin-bottom: 0;
+    }
+
+    /* 3. PAID / THANK YOU MODE */
+    #view-paid {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: #064e3b;
+      color: #ffffff;
+      text-align: center;
+      padding: 40px;
+    }
+    .paid-icon { font-size: 84px; margin-bottom: 16px; }
+    .paid-title { font-size: 46px; font-weight: 800; margin-bottom: 8px; }
+    .paid-sub { font-size: 22px; color: #a7f3d0; margin-bottom: 32px; }
+    .paid-card {
+      background: rgba(0, 0, 0, 0.25);
+      padding: 24px 40px;
+      border-radius: 18px;
+      min-width: 380px;
+    }
+    .paid-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+    .paid-row.highlight {
+      font-size: 36px;
+      font-weight: 800;
+      color: #fde047;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- โหมด 1: Standby -->
+  <div id="view-standby">
+    <div class="brand-title">CRYINGCENTER</div>
+    <div class="brand-sub">1981 Soul&amp;Sold • Bangkok</div>
+    <div class="welcome-pill">ยินดีต้อนรับครับ / Welcome</div>
+  </div>
+
+  <!-- โหมด 2: ตะกร้าสินค้า + ชำระเงิน -->
+  <div id="view-cart">
+    <div class="left-panel">
+      <div class="header-bar">
+        <div class="header-brand">CRYINGCENTER</div>
+        <div class="header-loc">1981 Soul&amp;Sold • Bangkok</div>
+      </div>
+      <div class="items-list" id="cust-items"></div>
+      <div class="summary-footer">
+        <div class="sum-row"><span>รวมย่อย (Subtotal)</span><span id="cust-subtotal">฿0</span></div>
+        <div class="sum-row discount" id="cust-discount-row" style="display:none;">
+          <span>ส่วนลด (Discount)</span><span id="cust-discount">-฿0</span>
+        </div>
+        <div class="sum-row net"><span>ยอดสุทธิ</span><span id="cust-net">฿0</span></div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="pay-badge" id="cust-pay-method">เงินสด</div>
+      <div class="total-label">ยอดชำระทั้งหมด</div>
+      <div class="total-big" id="cust-net-big">฿0</div>
+
+      <!-- กล่อง QR PromptPay (แสดงอัตโนมัติเมื่อเลือก "โอนเงิน") -->
+      <div class="qr-card" id="cust-qr-card">
+        <div class="qr-header">THAI QR PROMPTPAY</div>
+        <div id="qr-box"></div>
+        <div class="qr-account" id="qr-account-name"></div>
+        <div class="qr-hint">สแกนด้วยแอปธนาคาร ยอดเงินถูกล็อกอัตโนมัติ</div>
+      </div>
+
+      <!-- กล่องแสดงข้อมูลเงินสด / ช่องทางอื่น -->
+      <div class="pay-info-box" id="cust-pay-info"></div>
+    </div>
+  </div>
+
+  <!-- โหมด 3: ชำระเงินสำเร็จ -->
+  <div id="view-paid">
+    <div class="paid-icon">✅</div>
+    <div class="paid-title">ขอบคุณที่อุดหนุนครับ</div>
+    <div class="paid-sub">Thank you for shopping with us!</div>
+    <div class="paid-card" id="paid-summary"></div>
+  </div>
+
+<script>
+  // ================= ตั้งค่าบัญชี PromptPay ของร้าน =================
+  const PROMPTPAY_ID = '0812345678';            // ใส่เบอร์มือถือ 10 หลัก หรือ เลขผู้เสียภาษี 13 หลัก (ไม่ต้องมีขีด)
+  const PROMPTPAY_NAME = 'CRYINGCENTER 1981';   // ชื่อบัญชีที่จะโชว์ใต้ QR
+  const PAID_DISPLAY_MS = 6000;                 // ค้างหน้าขอบคุณกี่มิลลิวินาที (6 วินาที)
+  // ================================================================
+
+  const STORAGE_KEY = 'cc_pos_customer_state';
+  let lastRawState = '';
+  let lastQrPayload = '';
+  let paidTimer = null;
+
+  document.getElementById('qr-account-name').innerText = PROMPTPAY_NAME;
+
+  // --- สร้างรหัส PromptPay EMVCo มาตรฐานธนาคารไทย (รองรับล็อกยอด) ---
+  function crc16(str) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < str.length; i++) {
+      crc ^= str.charCodeAt(i) << 8;
+      for (let j = 0; j < 8; j++) {
+        crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+      }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+  }
+
+  function tlv(tag, val) {
+    return tag + String(val.length).padStart(2, '0') + val;
+  }
+
+  function generatePromptPayPayload(target, amount) {
+    const clean = String(target).replace(/[^0-9]/g, '');
+    let targetTag = '01';
+    let formattedTarget = clean;
+
+    if (clean.length === 10 && clean.startsWith('0')) {
+      targetTag = '01';
+      formattedTarget = '0066' + clean.substring(1);
+    } else if (clean.length === 13) {
+      targetTag = '02';
+    } else if (clean.length === 15) {
+      targetTag = '03';
+    }
+
+    const merchantInfo = tlv('00', 'A000000677010111') + tlv(targetTag, formattedTarget);
+    const numAmount = Number(amount) || 0;
+
+    let payload = '';
+    payload += tlv('00', '01');                              // Payload Format
+    payload += tlv('01', numAmount > 0 ? '12' : '11');       // 12 = Dynamic (ล็อกยอด)
+    payload += tlv('29', merchantInfo);                      // PromptPay ID
+    payload += tlv('53', '764');                             // THB
+    if (numAmount > 0) {
+      payload += tlv('54', numAmount.toFixed(2));            // ยอดเงินสุทธิ
+    }
+    payload += tlv('58', 'TH');                              // Thailand
+    payload += '6304';                                       // CRC Tag
+    payload += crc16(payload);
+    return payload;
+  }
+
+  function renderQR(amount) {
+    const payload = generatePromptPayPayload(PROMPTPAY_ID, amount);
+    if (payload === lastQrPayload) return;
+    lastQrPayload = payload;
+    const box = document.getElementById('qr-box');
+    box.innerHTML = '';
+    new QRCode(box, {
+      text: payload,
+      width: 220,
+      height: 220,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  // --- แสดงผลตามสถานะที่ส่งมาจาก index.html ---
+  function renderState(state) {
+    if (!state) return;
+
+    const vStandby = document.getElementById('view-standby');
+    const vCart = document.getElementById('view-cart');
+    const vPaid = document.getElementById('view-paid');
+
+    if (paidTimer) { clearTimeout(paidTimer); paidTimer = null; }
+
+    // โหมด 3: ชำระเงินเสร็จสิ้น
+    if (state.mode === 'paid') {
+      vStandby.style.display = 'none';
+      vCart.style.display = 'none';
+      vPaid.style.display = 'flex';
+
+      const net = Number(state.netTotal || 0).toLocaleString();
+      let html = `<div class="paid-row"><span>ชำระโดย</span><span>${state.paymentMethod || '-'}</span></div>`;
+      html += `<div class="paid-row"><span>ยอดสุทธิ</span><span>฿${net}</span></div>`;
+      if (state.paymentMethod === 'เงินสด') {
+        const cash = Number(state.cash || state.netTotal || 0).toLocaleString();
+        const change = Number(state.change || 0).toLocaleString();
+        html += `<div class="paid-row"><span>รับเงินสด</span><span>฿${cash}</span></div>`;
+        html += `<div class="paid-row highlight"><span>เงินทอน</span><span>฿${change}</span></div>`;
+      }
+      document.getElementById('paid-summary').innerHTML = html;
+
+      paidTimer = setTimeout(() => {
+        vPaid.style.display = 'none';
+        vStandby.style.display = 'flex';
+      }, PAID_DISPLAY_MS);
+      return;
+    }
+
+    // โหมด 1: ตะกร้าว่าง -> Standby
+    const items = state.items || [];
+    if (items.length === 0 || state.mode === 'standby') {
+      vCart.style.display = 'none';
+      vPaid.style.display = 'none';
+      vStandby.style.display = 'flex';
+      return;
+    }
+
+    // โหมด 2: กำลังสแกน / รอชำระเงิน
+    vStandby.style.display = 'none';
+    vPaid.style.display = 'none';
+    vCart.style.display = 'grid';
+
+    const itemsEl = document.getElementById('cust-items');
+    itemsEl.innerHTML = items.map(i => `
+      <div class="item-row">
+        <div class="item-info">
+          <div class="item-name">${i.name}</div>
+          <div class="item-meta">${i.qty} x ฿${Number(i.price).toLocaleString()}</div>
+        </div>
+        <div class="item-total">฿${(i.qty * i.price).toLocaleString()}</div>
+      </div>
+    `).join('');
+    itemsEl.scrollTop = itemsEl.scrollHeight;
+
+    const subtotal = Number(state.subtotal || 0);
+    const discount = Number(state.discount || 0);
+    const netTotal = Number(state.netTotal || 0);
+    const payMethod = state.paymentMethod || 'เงินสด';
+
+    document.getElementById('cust-subtotal').innerText = '฿' + subtotal.toLocaleString();
+    document.getElementById('cust-discount-row').style.display = discount > 0 ? 'flex' : 'none';
+    document.getElementById('cust-discount').innerText = '-฿' + discount.toLocaleString();
+    document.getElementById('cust-net').innerText = '฿' + netTotal.toLocaleString();
+    document.getElementById('cust-net-big').innerText = '฿' + netTotal.toLocaleString();
+    document.getElementById('cust-pay-method').innerText = payMethod;
+
+    const qrCard = document.getElementById('cust-qr-card');
+    const infoBox = document.getElementById('cust-pay-info');
+
+    if (payMethod.includes('โอน') || payMethod.toLowerCase().includes('promptpay')) {
+      qrCard.style.display = 'flex';
+      infoBox.style.display = 'none';
+      renderQR(netTotal);
+    } else if (payMethod === 'เงินสด') {
+      qrCard.style.display = 'none';
+      infoBox.style.display = 'block';
+      const cashVal = Number(state.cash || 0);
+      if (cashVal > 0) {
+        const changeVal = Math.max(0, cashVal - netTotal);
+        infoBox.innerHTML = `
+          <div class="cash-line"><span>รับเงินสด</span><span>฿${cashVal.toLocaleString()}</span></div>
+          <div class="cash-line change"><span>เงินทอน</span><span>฿${changeVal.toLocaleString()}</span></div>
+        `;
+      } else {
+        infoBox.innerHTML = `<div style="font-size:20px;color:#d4d4d4;">กรุณาชำระเงินสดกับพนักงาน</div>`;
+      }
+    } else {
+      qrCard.style.display = 'none';
+      infoBox.style.display = 'block';
+      infoBox.innerHTML = `<div style="font-size:20px;color:#d4d4d4;">กรุณาชำระผ่าน ${payMethod}</div>`;
+    }
+  }
+
+  // --- รับข้อมูลแบบ Real-time (รองรับทั้ง BroadcastChannel, storage event และ polling กันเหนียว) ---
+  function checkStorage() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw && raw !== lastRawState) {
+      lastRawState = raw;
+      try { renderState(JSON.parse(raw)); } catch (e) {}
+    }
+  }
+
+  try {
+    const bc = new BroadcastChannel('cc_pos_display');
+    bc.onmessage = (ev) => {
+      if (ev.data) {
+        lastRawState = JSON.stringify(ev.data);
+        renderState(ev.data);
+      }
+    };
+  } catch (e) {}
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === STORAGE_KEY) checkStorage();
+  });
+
+  // เช็กซ้ำทุก 400ms กันกรณี WebView บางรุ่นไม่ยิง storage event ข้ามหน้าต่าง
+  setInterval(checkStorage, 400);
+  checkStorage();
+</script>
+</body>
+</html>
