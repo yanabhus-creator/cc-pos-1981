@@ -472,7 +472,7 @@
       openCashDrawer();
       setTimeout(() => {
         window.location.href = 'rawbt:' + lastReceiptBase64;
-      }, 450);
+      }, 1200); // <-- จุดที่ 1: เพิ่มเวลาหน่วงจาก 450 เป็น 1200ms
     } else {
       window.location.href = 'rawbt:' + lastReceiptBase64;
     }
@@ -484,7 +484,8 @@
   }
 
   function openCashDrawer() {
-    const kickCmd = '\x1B\x70\x00\x19\xFA';
+    // <-- จุดที่ 2: ส่งครบทั้ง Pin 2, Pin 5 (เพิ่มแรงส่งไฟ) และรหัสเฉพาะของ SUNMI
+    const kickCmd = '\x1B\x70\x00\x3C\xFF\x1B\x70\x01\x3C\xFF\x10\x14\x00\x00\x00';
     window.location.href = 'rawbt:base64,' + btoa(kickCmd);
   }
 
