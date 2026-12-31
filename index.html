@@ -38,24 +38,31 @@
 
     /* ฝั่งขวา 40%: ตะกร้า & ชำระเงิน */
     .right-pane { width: 40%; display: flex; flex-direction: column; padding: 16px; background: #f9fafb; }
-    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .cart-header h2 { margin: 0; font-size: 20px; }
-    .btn-clear { background: #fee2e2; color: #b91c1c; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .cart-header h2 { margin: 0; font-size: 19px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .channel-switch { display: flex; background: #e5e7eb; border-radius: 8px; padding: 3px; }
+    .ch-btn { border: none; background: transparent; padding: 6px 12px; font-size: 13px; font-weight: 700; border-radius: 6px; cursor: pointer; color: #4b5563; }
+    .ch-btn.active { background: #111; color: #fff; }
+    .btn-clear { background: #fee2e2; color: #b91c1c; border: none; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
     .cart-list { flex: 1; overflow-y: auto; background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 10px; }
     .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px dashed #e5e7eb; gap: 8px; }
     .qty-ctrl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .qty-ctrl button { width: 34px; height: 34px; font-size: 18px; font-weight: 700; border: 1px solid #d1d5db; background: #fff; border-radius: 8px; cursor: pointer; }
 
-    .summary-box { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 14px; margin-top: 12px; }
-    .row-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 16px; }
-    .row-line.total { font-size: 24px; font-weight: 700; border-top: 2px solid #111; padding-top: 8px; margin-top: 8px; }
-    .discount-input, .cash-input { width: 130px; padding: 6px 10px; font-size: 16px; text-align: right; border: 1px solid #d1d5db; border-radius: 6px; }
+    .summary-box { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 12px 14px; margin-top: 10px; }
+    .row-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 15px; }
+    .row-line.total { font-size: 23px; font-weight: 700; border-top: 2px solid #111; padding-top: 8px; margin-top: 6px; }
+    .discount-input, .cash-input { width: 120px; padding: 5px 10px; font-size: 15px; text-align: right; border: 1px solid #d1d5db; border-radius: 6px; }
+    .note-input { width: 100%; padding: 8px 10px; font-size: 14px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 8px; outline: none; }
+    .note-input:focus { border-color: #111; }
 
-    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
-    .pay-btn { padding: 12px 6px; font-size: 15px; font-weight: 600; border: 2px solid #d1d5db; background: #fff; border-radius: 8px; cursor: pointer; }
+    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+    .pay-btn { padding: 10px 6px; font-size: 14px; font-weight: 600; border: 2px solid #d1d5db; background: #fff; border-radius: 8px; cursor: pointer; }
     .pay-btn.active { border-color: #111; background: #111; color: #fff; }
 
-    .btn-checkout { width: 100%; padding: 16px; font-size: 20px; font-weight: 700; background: #059669; color: #fff; border: none; border-radius: 10px; cursor: pointer; margin-top: 8px; }
+    .btn-checkout { width: 100%; padding: 14px; font-size: 19px; font-weight: 700; background: #059669; color: #fff; border: none; border-radius: 10px; cursor: pointer; margin-top: 6px; }
     .btn-checkout:disabled { background: #9ca3af; }
 
     .status-bar { height: 42px; background: #111; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 13px; }
@@ -88,7 +95,13 @@
   <div class="right-pane">
     <div class="cart-header">
       <h2>🧾 ตะกร้าสินค้า</h2>
-      <button class="btn-clear" onclick="clearCart()">ล้างตะกร้า</button>
+      <div class="header-actions">
+        <div class="channel-switch">
+          <button id="ch-POS" class="ch-btn active" onclick="selectChannel('POS')">POS</button>
+          <button id="ch-POS2" class="ch-btn" onclick="selectChannel('POS2')">POS2</button>
+        </div>
+        <button class="btn-clear" onclick="clearCart()">ล้าง</button>
+      </div>
     </div>
     <div id="cartList" class="cart-list"></div>
 
@@ -97,6 +110,8 @@
         <span>ส่วนลดท้ายบิล (บาท)</span>
         <input id="discountInput" type="number" class="discount-input" value="0" min="0" oninput="renderCart()" />
       </div>
+      <input id="noteInput" type="text" class="note-input" placeholder="หมายเหตุ (ถ้ามี — บันทึกลงคอลัมน์ K หลังบ้าน)" />
+
       <div class="row-line total">
         <span>ยอดสุทธิ</span>
         <span id="netTotalDisplay">฿0</span>
@@ -130,7 +145,7 @@
     <div class="rc-divider"></div>
     <div class="rc-row"><span>เลขที่บิล:</span><span id="rc-billno">-</span></div>
     <div class="rc-row"><span>วันที่/เวลา:</span><span id="rc-date">-</span></div>
-    <div class="rc-row"><span>ชำระโดย:</span><span id="rc-pay">-</span></div>
+    <div class="rc-row"><span>เครื่อง / ชำระโดย:</span><span id="rc-pay">-</span></div>
     <div class="rc-divider"></div>
     <div id="rc-items"></div>
     <div class="rc-divider"></div>
@@ -146,18 +161,21 @@
 
 <script>
   // ใส่ Web App URL ที่ลงท้ายด้วย /exec ของคุณตรงนี้
-  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycby_EEzhnvSfMK-hyaZDwR1gHSJp3RuJB4K5EXRcVlx33Mf1pRLyi_ICGmGl-TzLUTNRrQ/exec';
+  const GAS_API_URL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
 
   let products = [];
   let cart = [];
   let selectedPayment = 'เงินสด';
   let selectedCategory = 'ทั้งหมด';
+  let selectedChannel = localStorage.getItem('cc_pos_channel') || 'POS';
   let lastReceiptBase64 = '';
 
   const barcodeInput = document.getElementById('barcodeInput');
 
   window.onload = () => {
+    selectChannel(selectedChannel);
     syncProducts();
+
     barcodeInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         const code = barcodeInput.value.trim().toLowerCase();
@@ -178,8 +196,15 @@
     barcodeInput.addEventListener('input', filterAndRender);
   };
 
+  function selectChannel(ch) {
+    selectedChannel = ch;
+    localStorage.setItem('cc_pos_channel', ch);
+    document.getElementById('ch-POS').classList.toggle('active', ch === 'POS');
+    document.getElementById('ch-POS2').classList.toggle('active', ch === 'POS2');
+  }
+
   async function syncProducts() {
-    setStatus('⏳ กำลังซิงค์ข้อมูลสินค้าจาก Product_Master...');
+    setStatus('⏳ กำลังซิงค์ข้อมูลสินค้าจาก Product_Master & Size_Chart...');
     try {
       const res = await fetch(GAS_API_URL);
       const data = await res.json();
@@ -189,7 +214,7 @@
         filterAndRender();
         renderPaymentMethods(data.paymentMethods);
         const syncNote = data.lastSync ? ` | ${data.lastSync}` : '';
-        setStatus(`🟢 ซิงค์สำเร็จ (${products.length} รายการที่มีบาร์โค้ด)${syncNote}`);
+        setStatus(`🟢 ซิงค์สำเร็จ (${products.length} รายการ)${syncNote}`);
       } else {
         setStatus('🔴 โหลดข้อมูลไม่สำเร็จ: ' + data.message);
       }
@@ -310,6 +335,7 @@
     cart = [];
     document.getElementById('discountInput').value = 0;
     document.getElementById('cashReceived').value = 0;
+    document.getElementById('noteInput').value = '';
     renderCart();
     barcodeInput.focus();
   }
@@ -361,6 +387,7 @@
     const { subtotal, discount, netTotal } = getTotals();
     const cash = Number(document.getElementById('cashReceived').value) || 0;
     const change = Math.max(0, cash - netTotal);
+    const note = document.getElementById('noteInput').value.trim();
 
     const itemsPayload = cart.map((item, idx) => {
       const lineDisc = idx === 0 ? discount : 0;
@@ -380,7 +407,9 @@
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
+          channel: selectedChannel,
           paymentMethod: selectedPayment,
+          note: note,
           items: itemsPayload
         })
       });
@@ -391,6 +420,7 @@
         await buildAndPrintReceipt({
           billNo: result.billNo,
           timestamp: result.timestamp,
+          channel: selectedChannel,
           paymentMethod: selectedPayment,
           items: cart,
           subtotal,
@@ -400,7 +430,7 @@
           change
         });
         clearCart();
-        setStatus(`🟢 ปิดบิล ${result.billNo} สำเร็จ`);
+        setStatus(`🟢 ปิดบิล ${result.billNo} (${selectedChannel}) สำเร็จ`);
       } else {
         alert('บันทึกไม่สำเร็จ: ' + result.message);
       }
@@ -416,7 +446,7 @@
   async function buildAndPrintReceipt(data) {
     document.getElementById('rc-billno').innerText = data.billNo;
     document.getElementById('rc-date').innerText = data.timestamp;
-    document.getElementById('rc-pay').innerText = data.paymentMethod;
+    document.getElementById('rc-pay').innerText = `${data.channel} • ${data.paymentMethod}`;
     document.getElementById('rc-subtotal').innerText = data.subtotal.toLocaleString();
     document.getElementById('rc-discount').innerText = '-' + data.discount.toLocaleString();
     document.getElementById('rc-net').innerText = '฿' + data.netTotal.toLocaleString();
