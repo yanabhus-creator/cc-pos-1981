@@ -62,6 +62,10 @@
     .pay-btn { padding: 10px 6px; font-size: 14px; font-weight: 600; border: 2px solid #d1d5db; background: #fff; border-radius: 8px; cursor: pointer; }
     .pay-btn.active { border-color: #111; background: #111; color: #fff; }
 
+    .quick-cash { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    .qc-btn { padding: 6px 4px; font-size: 13px; font-weight: 600; border: 1px solid #d1d5db; background: #f3f4f6; border-radius: 6px; cursor: pointer; }
+    .qc-btn:active { background: #e5e7eb; }
+
     .btn-checkout { width: 100%; padding: 14px; font-size: 19px; font-weight: 700; background: #059669; color: #fff; border: none; border-radius: 10px; cursor: pointer; margin-top: 6px; }
     .btn-checkout:disabled { background: #9ca3af; }
 
@@ -108,7 +112,7 @@
     <div class="summary-box">
       <div class="row-line">
         <span>ส่วนลดท้ายบิล (บาท)</span>
-        <input id="discountInput" type="number" class="discount-input" value="0" min="0" oninput="renderCart()" />
+        <input id="discountInput" type="number" class="discount-input" value="0" min="0" oninput="updateTotals()" />
       </div>
       <input id="noteInput" type="text" class="note-input" placeholder="หมายเหตุ (ถ้ามี — บันทึกลงคอลัมน์ K หลังบ้าน)" />
 
@@ -119,12 +123,20 @@
 
       <div id="payMethods" class="pay-methods"></div>
 
-      <div id="cashSection" class="row-line">
-        <span>รับเงินสด: <input id="cashReceived" type="number" class="cash-input" value="0" oninput="calcChange()" /></span>
-        <strong>ทอน: <span id="changeDisplay">฿0</span></strong>
+      <div id="cashSection">
+        <div class="row-line">
+          <span>รับเงินสด: <input id="cashReceived" type="number" class="cash-input" value="0" placeholder="พอดี" oninput="calcChange()" /></span>
+          <strong>ทอน: <span id="changeDisplay">฿0</span></strong>
+        </div>
+        <div class="quick-cash">
+          <button type="button" class="qc-btn" onclick="setQuickCash('exact')">พอดี</button>
+          <button type="button" class="qc-btn" onclick="setQuickCash(100)">฿100</button>
+          <button type="button" class="qc-btn" onclick="setQuickCash(500)">฿500</button>
+          <button type="button" class="qc-btn" onclick="setQuickCash(1000)">฿1,000</button>
+        </div>
       </div>
 
-      <button id="checkoutBtn" class="btn-checkout" onclick="checkout()">💳 รับเงิน & พิมพ์ใบเสร็จ</button>
+      <button id="checkoutBtn" class="btn-checkout" onclick="checkout()">💳 รับเงิน &amp; พิมพ์ใบเสร็จ</button>
     </div>
   </div>
 </div>
@@ -170,6 +182,38 @@
   let selectedCategory = 'ทั้งหมด';
   let selectedChannel = localStorage.getItem('cc_pos_channel') || 'POS';
   let lastReceiptBase64 = '';
+  let lastPaidAt = 0;
+
+  let posDisplayChannel = null;
+  try { posDisplayChannel = new BroadcastChannel('cc_pos_display'); } catch (e) {}
+
+  function pushToCustomerDisplay(mode, overrideData) {
+    // ค้างหน้าสีเขียว "ขอบคุณ/เงินทอน" ไว้ 6 วินาทีหลังปิดบิล (เว้นแต่เริ่มสแกนลูกค้าใหม่)
+    if (mode === 'cart' && cart.length === 0 && (Date.now() - lastPaidAt < 6500)) {
+      return;
+    }
+    if (mode === 'paid') {
+      lastPaidAt = Date.now();
+    }
+
+    const { subtotal, discount, netTotal } = getTotals();
+    const cash = Number(document.getElementById('cashReceived')?.value || 0);
+
+    const state = Object.assign({
+      mode: mode || (cart.length > 0 ? 'cart' : 'standby'),
+      items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+      subtotal,
+      discount,
+      netTotal,
+      paymentMethod: selectedPayment || 'เงินสด',
+      cash,
+      change: Math.max(0, cash - netTotal),
+      ts: Date.now()
+    }, overrideData || {});
+
+    localStorage.setItem('cc_pos_customer_state', JSON.stringify(state));
+    if (posDisplayChannel) posDisplayChannel.postMessage(state);
+  }
 
   const barcodeInput = document.getElementById('barcodeInput');
 
@@ -205,7 +249,6 @@
   }
 
   async function syncProducts() {
-    // 1) โชว์ข้อมูลล่าสุดที่เครื่องจำไว้ทันที (เปิดปุ๊บสแกนได้เลย)
     const cached = localStorage.getItem('cc_pos_cache');
     if (cached && products.length === 0) {
       try {
@@ -220,7 +263,6 @@
       setStatus('⏳ กำลังซิงค์ข้อมูลสินค้า...');
     }
 
-    // 2) ดึงข้อมูลใหม่จาก Google Sheets เบื้องหลัง
     try {
       const res = await fetch(GAS_API_URL);
       const data = await res.json();
@@ -329,7 +371,14 @@
     document.querySelectorAll('.pay-btn').forEach(btn => {
       btn.classList.toggle('active', btn.innerText === method);
     });
-    document.getElementById('cashSection').style.display = method === 'เงินสด' ? 'flex' : 'none';
+    document.getElementById('cashSection').style.display = method === 'เงินสด' ? 'block' : 'none';
+    pushToCustomerDisplay('cart');
+  }
+
+  function setQuickCash(val) {
+    const { netTotal } = getTotals();
+    document.getElementById('cashReceived').value = (val === 'exact') ? netTotal : val;
+    calcChange();
   }
 
   function addToCart(product) {
@@ -376,6 +425,10 @@
         </div>
       `).join('');
     }
+    updateTotals();
+  }
+
+  function updateTotals() {
     const { netTotal } = getTotals();
     document.getElementById('netTotalDisplay').innerText = '฿' + netTotal.toLocaleString();
     calcChange();
@@ -393,6 +446,7 @@
     const cash = Number(document.getElementById('cashReceived').value) || 0;
     const change = Math.max(0, cash - netTotal);
     document.getElementById('changeDisplay').innerText = '฿' + change.toLocaleString();
+    pushToCustomerDisplay('cart');
   }
 
   async function checkout() {
@@ -402,8 +456,10 @@
     btn.innerText = '⏳ กำลังบันทึกบิล...';
 
     const { subtotal, discount, netTotal } = getTotals();
-    const cash = Number(document.getElementById('cashReceived').value) || 0;
-    const change = Math.max(0, cash - netTotal);
+    const rawCash = Number(document.getElementById('cashReceived').value) || 0;
+    // ถ้าเลือกเงินสดแล้วไม่ได้กรอกช่องรับเงิน (เป็น 0) ให้ถือว่ารับเงินมาพอดี
+    const cash = (selectedPayment === 'เงินสด' && rawCash <= 0) ? netTotal : rawCash;
+    const change = selectedPayment === 'เงินสด' ? Math.max(0, cash - netTotal) : 0;
     const note = document.getElementById('noteInput').value.trim();
 
     const itemsPayload = cart.map((item, idx) => {
@@ -434,6 +490,15 @@
 
       if (result.status === 'success') {
         document.getElementById('lastBillText').innerText = 'บิลล่าสุด: ' + result.billNo;
+
+        // ส่งหน้า "ขอบคุณ/เงินทอน" ไปที่จอลูกค้าก่อนล้างตะกร้า
+        pushToCustomerDisplay('paid', {
+          netTotal,
+          paymentMethod: selectedPayment,
+          cash,
+          change
+        });
+
         await buildAndPrintReceipt({
           billNo: result.billNo,
           timestamp: result.timestamp,
@@ -493,7 +558,6 @@
     const canvas = await html2canvas(el, { scale: 1, backgroundColor: '#ffffff' });
     lastReceiptBase64 = canvas.toDataURL('image/png');
 
-    // สั่งพิมพ์ใบเสร็จตรงๆ ทันที (พักคำสั่งลิ้นชักไว้ก่อนเพื่อไม่ให้ชนกัน)
     triggerRawBT('rawbt:' + lastReceiptBase64);
   }
 
@@ -503,7 +567,6 @@
   }
 
   function openCashDrawer() {
-    // <-- จุดที่ 2: ส่งครบทั้ง Pin 2, Pin 5 (เพิ่มแรงส่งไฟ) และรหัสเฉพาะของ SUNMI
     const kickCmd = '\x1B\x70\x00\x3C\xFF\x1B\x70\x01\x3C\xFF\x10\x14\x00\x00\x00';
     window.location.href = 'rawbt:base64,' + btoa(kickCmd);
   }
