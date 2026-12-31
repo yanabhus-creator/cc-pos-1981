@@ -204,12 +204,28 @@
   }
 
   async function syncProducts() {
-    setStatus('⏳ กำลังซิงค์ข้อมูลสินค้าจาก Product_Master & Size_Chart...');
+    // 1) โชว์ข้อมูลล่าสุดที่เครื่องจำไว้ทันที (เปิดปุ๊บสแกนได้เลย)
+    const cached = localStorage.getItem('cc_pos_cache');
+    if (cached && products.length === 0) {
+      try {
+        const parsed = JSON.parse(cached);
+        products = parsed.products || [];
+        renderCategories();
+        filterAndRender();
+        renderPaymentMethods(parsed.paymentMethods || ['เงินสด', 'โอนเงิน', 'บัตรเครดิต']);
+        setStatus(`⚡ โหลดจากเครื่องแล้ว (${products.length} รายการ) • กำลังอัปเดตล่าสุด...`);
+      } catch (e) {}
+    } else {
+      setStatus('⏳ กำลังซิงค์ข้อมูลสินค้า...');
+    }
+
+    // 2) ดึงข้อมูลใหม่จาก Google Sheets เบื้องหลัง
     try {
       const res = await fetch(GAS_API_URL);
       const data = await res.json();
       if (data.status === 'success') {
         products = data.products;
+        localStorage.setItem('cc_pos_cache', JSON.stringify(data));
         renderCategories();
         filterAndRender();
         renderPaymentMethods(data.paymentMethods);
@@ -219,7 +235,7 @@
         setStatus('🔴 โหลดข้อมูลไม่สำเร็จ: ' + data.message);
       }
     } catch (err) {
-      setStatus('🔴 เชื่อมต่อ Google Sheets ไม่ได้');
+      setStatus('⚠️ ออฟไลน์: ใช้ข้อมูลเดิมในเครื่องไปก่อนได้');
     }
     barcodeInput.focus();
   }
