@@ -13,17 +13,28 @@
 
     /* ฝั่งซ้าย 60%: สแกน & สินค้า */
     .left-pane { width: 60%; display: flex; flex-direction: column; padding: 16px; border-right: 1px solid #e5e7eb; background: #fff; }
-    .top-bar { display: flex; gap: 10px; margin-bottom: 14px; }
+    .top-bar { display: flex; gap: 10px; margin-bottom: 10px; }
     .search-input { flex: 1; padding: 14px 16px; font-size: 18px; border: 2px solid #111; border-radius: 10px; outline: none; }
     .btn-sync { padding: 0 20px; font-size: 16px; font-weight: 600; background: #111; color: #fff; border: none; border-radius: 10px; cursor: pointer; }
+    .cat-bar { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 4px; }
+    .cat-btn { padding: 6px 14px; font-size: 14px; font-weight: 600; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+    .cat-btn.active { background: #111; color: #fff; border-color: #111; }
+
     .product-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: start; }
-    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; cursor: pointer; background: #fafafa; transition: 0.1s; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; cursor: pointer; background: #fafafa; transition: 0.1s; display: flex; flex-direction: column; justify-content: space-between; }
     .card:active { transform: scale(0.97); background: #eef2ff; }
-    .card .sku { font-size: 13px; color: #6b7280; }
-    .card .name { font-size: 16px; font-weight: 600; margin: 4px 0; line-height: 1.3; }
-    .card .meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 15px; }
+    .card.out-of-stock { opacity: 0.65; background: #f3f4f6; }
+    .card .sku { font-size: 12px; color: #6b7280; word-break: break-all; }
+    .card .barcode { font-size: 11px; color: #9ca3af; }
+    .card .name { font-size: 14px; font-weight: 600; margin: 4px 0 8px 0; line-height: 1.35; }
+    .card .meta { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
     .card .price { font-weight: 700; color: #111; }
-    .card .stock { color: #059669; font-size: 13px; }
+    .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; display: inline-block; margin-top: 4px; }
+    .badge-ok { background: #d1fae5; color: #065f46; }
+    .badge-zero { background: #fee2e2; color: #991b1b; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-phs { background: #dbeafe; color: #1e40af; }
+    .badge-loc { background: #e5e7eb; color: #374151; }
 
     /* ฝั่งขวา 40%: ตะกร้า & ชำระเงิน */
     .right-pane { width: 40%; display: flex; flex-direction: column; padding: 16px; background: #f9fafb; }
@@ -31,8 +42,8 @@
     .cart-header h2 { margin: 0; font-size: 20px; }
     .btn-clear { background: #fee2e2; color: #b91c1c; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
     .cart-list { flex: 1; overflow-y: auto; background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 10px; }
-    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px dashed #e5e7eb; }
-    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px dashed #e5e7eb; gap: 8px; }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .qty-ctrl button { width: 34px; height: 34px; font-size: 18px; font-weight: 700; border: 1px solid #d1d5db; background: #fff; border-radius: 8px; cursor: pointer; }
 
     .summary-box { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 14px; margin-top: 12px; }
@@ -47,19 +58,12 @@
     .btn-checkout { width: 100%; padding: 16px; font-size: 20px; font-weight: 700; background: #059669; color: #fff; border: none; border-radius: 10px; cursor: pointer; margin-top: 8px; }
     .btn-checkout:disabled { background: #9ca3af; }
 
-    .status-bar { height: 40px; background: #111; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 14px; }
+    .status-bar { height: 42px; background: #111; color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 13px; }
     .status-bar button { background: #374151; color: #fff; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; margin-left: 8px; }
 
-    /* เทมเพลตใบเสร็จ 80mm (ความกว้างพิมพ์จริง 576px) ซ่อนไว้นอกจอ */
+    /* เทมเพลตใบเสร็จ 80mm (576px) */
     #receipt-wrapper { position: fixed; left: -9999px; top: 0; }
-    #receipt-template {
-      width: 576px;
-      background: #ffffff;
-      color: #000000;
-      padding: 20px 24px 40px 24px;
-      font-size: 22px;
-      line-height: 1.45;
-    }
+    #receipt-template { width: 576px; background: #ffffff; color: #000000; padding: 20px 24px 40px 24px; font-size: 22px; line-height: 1.45; }
     .rc-center { text-align: center; }
     .rc-title { font-size: 32px; font-weight: 700; letter-spacing: 1px; }
     .rc-sub { font-size: 20px; }
@@ -72,16 +76,15 @@
 <body>
 
 <div class="app">
-  <!-- ฝั่งซ้าย: สแกน & รายการสินค้า -->
   <div class="left-pane">
     <div class="top-bar">
-      <input id="barcodeInput" class="search-input" placeholder="ยิงบาร์โค้ด หรือพิมพ์ค้นหา SKU / ชื่อสินค้า..." autofocus />
+      <input id="barcodeInput" class="search-input" placeholder="ยิงบาร์โค้ด GS1 หรือพิมพ์ค้นหา SKU / ชื่อสินค้า..." autofocus />
       <button class="btn-sync" onclick="syncProducts()">🔄 Sync สินค้า</button>
     </div>
+    <div id="catBar" class="cat-bar" style="display:none;"></div>
     <div id="productGrid" class="product-grid">กำลังโหลดข้อมูลสินค้า...</div>
   </div>
 
-  <!-- ฝั่งขวา: ตะกร้า & รับเงิน -->
   <div class="right-pane">
     <div class="cart-header">
       <h2>🧾 ตะกร้าสินค้า</h2>
@@ -111,7 +114,6 @@
   </div>
 </div>
 
-<!-- แถบสถานะล่าง -->
 <div class="status-bar">
   <span id="statusText">🟢 พร้อมใช้งาน (SUNMI D2s PLUS • 80mm)</span>
   <div>
@@ -121,7 +123,6 @@
   </div>
 </div>
 
-<!-- เทมเพลตใบเสร็จ 80mm (576px) -->
 <div id="receipt-wrapper">
   <div id="receipt-template">
     <div class="rc-center rc-title">CRYINGCENTER</div>
@@ -144,50 +145,51 @@
 </div>
 
 <script>
-  // นำ Web App URL ที่ได้จากการ Deploy POS_API.gs มาวางตรงนี้
+  // ใส่ Web App URL ที่ลงท้ายด้วย /exec ของคุณตรงนี้
   const GAS_API_URL = 'https://script.google.com/macros/s/AKfycby_EEzhnvSfMK-hyaZDwR1gHSJp3RuJB4K5EXRcVlx33Mf1pRLyi_ICGmGl-TzLUTNRrQ/exec';
 
   let products = [];
   let cart = [];
   let selectedPayment = 'เงินสด';
+  let selectedCategory = 'ทั้งหมด';
   let lastReceiptBase64 = '';
 
   const barcodeInput = document.getElementById('barcodeInput');
 
-  // โหลดสินค้าตอนเปิดหน้า
   window.onload = () => {
     syncProducts();
-    // กด Enter จากเครื่องยิงบาร์โค้ดเพื่อหยิบสินค้าลงตะกร้าทันที
     barcodeInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         const code = barcodeInput.value.trim().toLowerCase();
-        const found = products.find(p => p.sku.toLowerCase() === code);
+        if (!code) return;
+        const found = products.find(p =>
+          p.barcode.toLowerCase() === code || p.sku.toLowerCase() === code
+        );
         if (found) {
           addToCart(found);
           barcodeInput.value = '';
-          renderProducts(products);
+          filterAndRender();
+        } else {
+          setStatus(`⚠️ ไม่พบบาร์โค้ด: ${barcodeInput.value.trim()}`);
+          barcodeInput.select();
         }
       }
     });
-    barcodeInput.addEventListener('input', () => {
-      const q = barcodeInput.value.trim().toLowerCase();
-      const filtered = products.filter(p =>
-        p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)
-      );
-      renderProducts(filtered);
-    });
+    barcodeInput.addEventListener('input', filterAndRender);
   };
 
   async function syncProducts() {
-    setStatus('⏳ กำลังซิงค์ข้อมูลสินค้าจาก CC_OP-021126...');
+    setStatus('⏳ กำลังซิงค์ข้อมูลสินค้าจาก Product_Master...');
     try {
       const res = await fetch(GAS_API_URL);
       const data = await res.json();
       if (data.status === 'success') {
         products = data.products;
-        renderProducts(products);
+        renderCategories();
+        filterAndRender();
         renderPaymentMethods(data.paymentMethods);
-        setStatus(`🟢 ซิงค์สำเร็จ (${products.length} รายการ)`);
+        const syncNote = data.lastSync ? ` | ${data.lastSync}` : '';
+        setStatus(`🟢 ซิงค์สำเร็จ (${products.length} รายการที่มีบาร์โค้ด)${syncNote}`);
       } else {
         setStatus('🔴 โหลดข้อมูลไม่สำเร็จ: ' + data.message);
       }
@@ -197,18 +199,80 @@
     barcodeInput.focus();
   }
 
+  function renderCategories() {
+    const cats = [...new Set(products.map(p => p.category).filter(Boolean))];
+    const bar = document.getElementById('catBar');
+    if (cats.length === 0) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'flex';
+    const allCats = ['ทั้งหมด', ...cats];
+    bar.innerHTML = allCats.map(c => `
+      <button class="cat-btn ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c.replace(/'/g, "\\'")}')">${c}</button>
+    `).join('');
+  }
+
+  function selectCategory(cat) {
+    selectedCategory = cat;
+    renderCategories();
+    filterAndRender();
+    barcodeInput.focus();
+  }
+
+  function filterAndRender() {
+    const q = barcodeInput.value.trim().toLowerCase();
+    const filtered = products.filter(p => {
+      const matchCat = selectedCategory === 'ทั้งหมด' || p.category === selectedCategory;
+      const matchQuery = !q ||
+        p.barcode.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q);
+      return matchCat && matchQuery;
+    });
+    renderProducts(filtered);
+  }
+
   function renderProducts(list) {
     const grid = document.getElementById('productGrid');
-    grid.innerHTML = list.slice(0, 60).map(p => `
-      <div class="card" onclick='addToCart(${JSON.stringify(p)})'>
-        <div class="sku">${p.sku} ${p.size ? '• ' + p.size : ''}</div>
-        <div class="name">${p.name}</div>
-        <div class="meta">
-          <span class="price">฿${p.price.toLocaleString()}</span>
-          <span class="stock">คงเหลือ ${p.stock}</span>
+    if (list.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#9ca3af;margin-top:40px;">ไม่พบสินค้าที่ค้นหา</div>';
+      return;
+    }
+    grid.innerHTML = list.slice(0, 60).map(p => {
+      let stockBadge = `<span class="badge badge-ok">พร้อมขาย ${p.stock}</span>`;
+      if (p.stock <= 0 && p.stockPhys > 0) {
+        stockBadge = `<span class="badge badge-warn">ติดจอง (${p.stockPhys})</span>`;
+      } else if (p.stock <= 0) {
+        stockBadge = `<span class="badge badge-zero">หน้าร้านหมด</span>`;
+      }
+      const phsBadge = (p.stock <= 0 && p.stockPhs > 0)
+        ? `<span class="badge badge-phs">PHS มี ${p.stockPhs}</span>` : '';
+      const locText = [p.locFront ? `หน้า:${p.locFront}` : '', p.locBack ? `หลัง:${p.locBack}` : ''].filter(Boolean).join(' / ');
+      const locBadge = locText ? `<span class="badge badge-loc">${locText}</span>` : '';
+
+      return `
+        <div class="card ${p.stock <= 0 ? 'out-of-stock' : ''}" onclick="addToCartByBarcode('${p.barcode}')">
+          <div>
+            <div class="sku">${p.sku}</div>
+            <div class="barcode">${p.barcode}</div>
+            <div class="name">${p.name}</div>
+          </div>
+          <div>
+            <div class="meta">
+              <span class="price">฿${p.price.toLocaleString()}</span>
+              ${stockBadge}
+            </div>
+            <div>${phsBadge} ${locBadge}</div>
+          </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+  }
+
+  function addToCartByBarcode(barcode) {
+    const found = products.find(p => p.barcode === barcode);
+    if (found) addToCart(found);
   }
 
   function renderPaymentMethods(methods) {
@@ -227,18 +291,18 @@
   }
 
   function addToCart(product) {
-    const existing = cart.find(i => i.sku === product.sku);
+    const existing = cart.find(i => i.barcode === product.barcode);
     if (existing) existing.qty++;
     else cart.push({ ...product, qty: 1 });
     renderCart();
     barcodeInput.focus();
   }
 
-  function updateQty(sku, delta) {
-    const item = cart.find(i => i.sku === sku);
+  function updateQty(barcode, delta) {
+    const item = cart.find(i => i.barcode === barcode);
     if (!item) return;
     item.qty += delta;
-    if (item.qty <= 0) cart = cart.filter(i => i.sku !== sku);
+    if (item.qty <= 0) cart = cart.filter(i => i.barcode !== barcode);
     renderCart();
   }
 
@@ -258,13 +322,13 @@
       list.innerHTML = cart.map(item => `
         <div class="cart-item">
           <div>
-            <strong>${item.name}</strong> ${item.size ? '(' + item.size + ')' : ''}<br>
-            <small>฿${item.price.toLocaleString()} x ${item.qty} = ฿${(item.price * item.qty).toLocaleString()}</small>
+            <strong>${item.name}</strong><br>
+            <small>${item.sku} • ฿${item.price.toLocaleString()} x ${item.qty} = ฿${(item.price * item.qty).toLocaleString()}</small>
           </div>
           <div class="qty-ctrl">
-            <button onclick="updateQty('${item.sku}', -1)">-</button>
+            <button onclick="updateQty('${item.barcode}', -1)">-</button>
             <span>${item.qty}</span>
-            <button onclick="updateQty('${item.sku}', 1)">+</button>
+            <button onclick="updateQty('${item.barcode}', 1)">+</button>
           </div>
         </div>
       `).join('');
@@ -288,7 +352,6 @@
     document.getElementById('changeDisplay').innerText = '฿' + change.toLocaleString();
   }
 
-  // กดปิดบิล: บันทึกเข้า Google Sheets + พิมพ์ใบเสร็จ 80mm ผ่าน RawBT
   async function checkout() {
     if (cart.length === 0) return alert('กรุณาเพิ่มสินค้าก่อนครับ');
     const btn = document.getElementById('checkoutBtn');
@@ -299,13 +362,12 @@
     const cash = Number(document.getElementById('cashReceived').value) || 0;
     const change = Math.max(0, cash - netTotal);
 
-    // เฉลี่ยส่วนลดลงรายการแรก (หรือปรับตามลอจิกเดิมของร้าน)
     const itemsPayload = cart.map((item, idx) => {
       const lineDisc = idx === 0 ? discount : 0;
       return {
         sku: item.sku,
+        barcode: item.barcode,
         name: item.name,
-        size: item.size,
         qty: item.qty,
         price: item.price,
         discount: lineDisc,
@@ -351,7 +413,6 @@
     }
   }
 
-  // สร้างรูปใบเสร็จ 80mm (576px) แล้วส่งพิมพ์ผ่าน RawBT
   async function buildAndPrintReceipt(data) {
     document.getElementById('rc-billno').innerText = data.billNo;
     document.getElementById('rc-date').innerText = data.timestamp;
@@ -361,7 +422,7 @@
     document.getElementById('rc-net').innerText = '฿' + data.netTotal.toLocaleString();
 
     document.getElementById('rc-items').innerHTML = data.items.map(i => `
-      <div class="rc-item-name">${i.name} ${i.size ? '(' + i.size + ')' : ''}</div>
+      <div class="rc-item-name">${i.name}</div>
       <div class="rc-row">
         <span>${i.qty} x ${i.price.toLocaleString()}</span>
         <span>${(i.qty * i.price).toLocaleString()}</span>
