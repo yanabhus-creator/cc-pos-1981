@@ -449,20 +449,73 @@
     pushToCustomerDisplay('cart');
   }
 
+  let syncQueue = JSON.parse(localStorage.getItem('cc_pos_sync_queue') || '[]');
+  let isSyncingQueue = false;
+
+  function generateLocalBillNo(channel) {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const y = String(d.getFullYear()).slice(-2);
+    return `${channel}-${y}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  }
+
+  function formatLocalTimestamp() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  async function processSyncQueue() {
+    if (isSyncingQueue || syncQueue.length === 0) return;
+    isSyncingQueue = true;
+
+    while (syncQueue.length > 0) {
+      const job = syncQueue[0];
+      setStatus(`⏳ กำลังบันทึกบิลเบื้องหลัง (ค้าง ${syncQueue.length} บิล)...`);
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(job)
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          syncQueue.shift();
+          localStorage.setItem('cc_pos_sync_queue', JSON.stringify(syncQueue));
+        } else {
+          setStatus(`⚠️ บันทึก ${job.billNo} ไม่สำเร็จ: ${result.message}`);
+          break;
+        }
+      } catch (err) {
+        setStatus(`⚠️ เน็ตหลุด: เก็บค้างไว้ ${syncQueue.length} บิล (จะส่งซ้ำอัตโนมัติ)`);
+        setTimeout(() => { isSyncingQueue = false; processSyncQueue(); }, 5000);
+        return;
+      }
+    }
+
+    isSyncingQueue = false;
+    if (syncQueue.length === 0) {
+      setStatus(`🟢 บันทึกบิลและตัดสต็อกครบแล้ว (พร้อมใช้งาน)`);
+    }
+  }
+
   async function checkout() {
     if (cart.length === 0) return alert('กรุณาเพิ่มสินค้าก่อนครับ');
     const btn = document.getElementById('checkoutBtn');
     btn.disabled = true;
-    btn.innerText = '⏳ กำลังบันทึกบิล...';
+    btn.innerText = '🖨️ กำลังออกใบเสร็จ...';
 
     const { subtotal, discount, netTotal } = getTotals();
     const rawCash = Number(document.getElementById('cashReceived').value) || 0;
-    // ถ้าเลือกเงินสดแล้วไม่ได้กรอกช่องรับเงิน (เป็น 0) ให้ถือว่ารับเงินมาพอดี
     const cash = (selectedPayment === 'เงินสด' && rawCash <= 0) ? netTotal : rawCash;
     const change = selectedPayment === 'เงินสด' ? Math.max(0, cash - netTotal) : 0;
     const note = document.getElementById('noteInput').value.trim();
 
-    const itemsPayload = cart.map((item, idx) => {
+    const billNo = generateLocalBillNo(selectedChannel);
+    const timestamp = formatLocalTimestamp();
+    const cartSnapshot = cart.map(i => ({ ...i }));
+
+    const itemsPayload = cartSnapshot.map((item, idx) => {
       const lineDisc = idx === 0 ? discount : 0;
       return {
         sku: item.sku,
@@ -475,50 +528,51 @@
       };
     });
 
-    try {
-      const res = await fetch(GAS_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          channel: selectedChannel,
-          paymentMethod: selectedPayment,
-          note: note,
-          items: itemsPayload
-        })
+    // 1) เปลี่ยนจอลูกค้าเป็นหน้าขอบคุณทันที
+    pushToCustomerDisplay('paid', {
+      netTotal,
+      paymentMethod: selectedPayment,
+      cash,
+      change
+    });
+
+    // 2) อัปเดตสต็อกบนหน้าจอพนักงานทันที (ข้ามถ้าหมายเหตุมีคำว่า "ทดสอบ")
+    if (!note.includes('ทดสอบ')) {
+      cartSnapshot.forEach(item => {
+        const p = products.find(prod => prod.barcode === item.barcode);
+        if (p) p.stock = Math.max(0, p.stock - item.qty);
       });
-      const result = await res.json();
+      filterAndRender();
+    }
 
-      if (result.status === 'success') {
-        document.getElementById('lastBillText').innerText = 'บิลล่าสุด: ' + result.billNo;
+    // 3) เข้าคิวส่ง Google Sheets แบบเบื้องหลัง (ไม่รอค้างหน้าจอ)
+    syncQueue.push({
+      billNo,
+      channel: selectedChannel,
+      paymentMethod: selectedPayment,
+      note,
+      items: itemsPayload
+    });
+    localStorage.setItem('cc_pos_sync_queue', JSON.stringify(syncQueue));
+    processSyncQueue();
 
-        // ส่งหน้า "ขอบคุณ/เงินทอน" ไปที่จอลูกค้าก่อนล้างตะกร้า
-        pushToCustomerDisplay('paid', {
-          netTotal,
-          paymentMethod: selectedPayment,
-          cash,
-          change
-        });
-
-        await buildAndPrintReceipt({
-          billNo: result.billNo,
-          timestamp: result.timestamp,
-          channel: selectedChannel,
-          paymentMethod: selectedPayment,
-          items: cart,
-          subtotal,
-          discount,
-          netTotal,
-          cash,
-          change
-        });
-        clearCart();
-        setStatus(`🟢 ปิดบิล ${result.billNo} (${selectedChannel}) สำเร็จ`);
-      } else {
-        alert('บันทึกไม่สำเร็จ: ' + result.message);
-      }
-    } catch (err) {
-      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+    // 4) พิมพ์ใบเสร็จและล้างตะกร้าทันที
+    document.getElementById('lastBillText').innerText = 'บิลล่าสุด: ' + billNo;
+    try {
+      await buildAndPrintReceipt({
+        billNo,
+        timestamp,
+        channel: selectedChannel,
+        paymentMethod: selectedPayment,
+        items: cartSnapshot,
+        subtotal,
+        discount,
+        netTotal,
+        cash,
+        change
+      });
     } finally {
+      clearCart();
       btn.disabled = false;
       btn.innerText = '💳 รับเงิน & พิมพ์ใบเสร็จ';
       barcodeInput.focus();
