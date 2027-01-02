@@ -220,6 +220,7 @@
   window.onload = () => {
     selectChannel(selectedChannel);
     syncProducts();
+    processSyncQueue();
 
     barcodeInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -609,7 +610,8 @@
       : '';
 
     const el = document.getElementById('receipt-template');
-    const canvas = await html2canvas(el, { scale: 1, backgroundColor: '#ffffff' });
+    const canvas = await html2canvas(el, { scale: 1, backgroundColor: '#ffffff', logging: false });
+  
     lastReceiptBase64 = canvas.toDataURL('image/png');
 
     triggerRawBT('rawbt:' + lastReceiptBase64);
