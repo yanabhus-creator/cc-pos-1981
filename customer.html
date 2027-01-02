@@ -54,7 +54,7 @@
       height: 100vh;
       background: #f5f5f5;
       color: #111111;
-      grid-template-columns: 1.25fr 0.75fr;
+      grid-template-columns: 1.2fr 0.8fr;
     }
     .left-panel {
       display: flex;
@@ -119,7 +119,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 28px;
+      padding: 24px;
       background: #111111;
       color: #ffffff;
       text-align: center;
@@ -127,25 +127,25 @@
     .pay-badge {
       background: #262626;
       color: #e5e5e5;
-      padding: 8px 20px;
+      padding: 6px 18px;
       border-radius: 999px;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 600;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
     }
-    .total-label { font-size: 18px; color: #a3a3a3; margin-bottom: 4px; }
+    .total-label { font-size: 17px; color: #a3a3a3; margin-bottom: 2px; }
     .total-big {
-      font-size: 56px;
+      font-size: 52px;
       font-weight: 800;
       color: #ffffff;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
     }
 
-    /* QR PromptPay Card */
+    /* QR K SHOP Card */
     .qr-card {
       background: #ffffff;
       color: #111111;
-      padding: 20px 24px;
+      padding: 18px 22px;
       border-radius: 18px;
       display: none;
       flex-direction: column;
@@ -158,27 +158,28 @@
       width: 100%;
       padding: 8px 16px;
       border-radius: 10px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: 1px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     #qr-box {
       padding: 8px;
-      background: #fff;
+      background: #ffffff;
       display: flex;
       justify-content: center;
     }
     .qr-account {
       margin-top: 10px;
       font-size: 15px;
-      font-weight: 600;
-      color: #374151;
+      font-weight: 700;
+      color: #111827;
     }
     .qr-hint {
       margin-top: 4px;
       font-size: 13px;
-      color: #6b7280;
+      color: #059669;
+      font-weight: 600;
     }
 
     /* Cash / Other Info Box */
@@ -277,9 +278,9 @@
       <div class="total-label">ยอดชำระทั้งหมด</div>
       <div class="total-big" id="cust-net-big">฿0</div>
 
-      <!-- กล่อง QR PromptPay (แสดงอัตโนมัติเมื่อเลือก "โอนเงิน") -->
+      <!-- กล่อง QR K SHOP (แสดงอัตโนมัติเมื่อเลือก "โอนเงิน") -->
       <div class="qr-card" id="cust-qr-card">
-        <div class="qr-header">THAI QR PROMPTPAY</div>
+        <div class="qr-header">THAI QR PAYMENT • K SHOP</div>
         <div id="qr-box"></div>
         <div class="qr-account" id="qr-account-name"></div>
         <div class="qr-hint">สแกนด้วยแอปธนาคาร ยอดเงินถูกล็อกอัตโนมัติ</div>
@@ -299,20 +300,20 @@
   </div>
 
 <script>
-  // ================= ตั้งค่าบัญชี PromptPay ของร้าน =================
-  const PROMPTPAY_ID = '0812345678';            // ใส่เบอร์มือถือ 10 หลัก หรือ เลขผู้เสียภาษี 13 หลัก (ไม่ต้องมีขีด)
-  const PROMPTPAY_NAME = 'CRYINGCENTER 1981';   // ชื่อบัญชีที่จะโชว์ใต้ QR
-  const PAID_DISPLAY_MS = 6000;                 // ค้างหน้าขอบคุณกี่มิลลิวินาที (6 วินาที)
-  // ================================================================
+  // ================= ตั้งค่า QR K SHOP ของร้าน =================
+  const KSHOP_RAW_QR = '0002010102110216478772000687327104155303920006874561531343007640052044640122463532400130810016A00000067701011201150107536000315010214KB0000023640280320EMPKB00000236402800131900016A00000067701011301030040214KB0000023640280420EMPKB0000023640280010517KB00000236402800151430014A000000004101001064169710211123456789015204569953037645802TH5912CRYINGCENTER6004CITY62260510100104450107084243353363044268';
+  const MERCHANT_NAME = 'ครายอิ้ง เซ็นเตอร์ (ชั้นลอย)';
+  const PAID_DISPLAY_MS = 6000;
+  // ============================================================
 
   const STORAGE_KEY = 'cc_pos_customer_state';
   let lastRawState = '';
   let lastQrPayload = '';
   let paidTimer = null;
 
-  document.getElementById('qr-account-name').innerText = PROMPTPAY_NAME;
+  document.getElementById('qr-account-name').innerText = MERCHANT_NAME;
 
-  // --- สร้างรหัส PromptPay EMVCo มาตรฐานธนาคารไทย (รองรับล็อกยอด) ---
+  // --- แยก Tag EMVCo และแทรกยอดเงิน (Tag 54) + คำนวณ CRC16 ใหม่ ---
   function crc16(str) {
     let crc = 0xFFFF;
     for (let i = 0; i < str.length; i++) {
@@ -328,50 +329,53 @@
     return tag + String(val.length).padStart(2, '0') + val;
   }
 
-  function generatePromptPayPayload(target, amount) {
-    const clean = String(target).replace(/[^0-9]/g, '');
-    let targetTag = '01';
-    let formattedTarget = clean;
-
-    if (clean.length === 10 && clean.startsWith('0')) {
-      targetTag = '01';
-      formattedTarget = '0066' + clean.substring(1);
-    } else if (clean.length === 13) {
-      targetTag = '02';
-    } else if (clean.length === 15) {
-      targetTag = '03';
+  function parseTLV(str) {
+    const tags = [];
+    let i = 0;
+    while (i + 4 <= str.length) {
+      const tag = str.substring(i, i + 2);
+      const len = parseInt(str.substring(i + 2, i + 4), 10);
+      if (isNaN(len) || i + 4 + len > str.length) break;
+      const val = str.substring(i + 4, i + 4 + len);
+      tags.push({ tag, val });
+      i += 4 + len;
     }
+    return tags;
+  }
 
-    const merchantInfo = tlv('00', 'A000000677010111') + tlv(targetTag, formattedTarget);
+  function buildKShopDynamicQR(rawPayload, amount) {
     const numAmount = Number(amount) || 0;
+    const tags = parseTLV(rawPayload).filter(t => t.tag !== '63' && t.tag !== '54');
 
     let payload = '';
-    payload += tlv('00', '01');                              // Payload Format
-    payload += tlv('01', numAmount > 0 ? '12' : '11');       // 12 = Dynamic (ล็อกยอด)
-    payload += tlv('29', merchantInfo);                      // PromptPay ID
-    payload += tlv('53', '764');                             // THB
-    if (numAmount > 0) {
-      payload += tlv('54', numAmount.toFixed(2));            // ยอดเงินสุทธิ
+    for (const t of tags) {
+      if (t.tag === '01') {
+        payload += tlv('01', numAmount > 0 ? '12' : '11');
+      } else {
+        payload += tlv(t.tag, t.val);
+        if (t.tag === '53' && numAmount > 0) {
+          payload += tlv('54', numAmount.toFixed(2));
+        }
+      }
     }
-    payload += tlv('58', 'TH');                              // Thailand
-    payload += '6304';                                       // CRC Tag
+    payload += '6304';
     payload += crc16(payload);
     return payload;
   }
 
   function renderQR(amount) {
-    const payload = generatePromptPayPayload(PROMPTPAY_ID, amount);
+    const payload = buildKShopDynamicQR(KSHOP_RAW_QR, amount);
     if (payload === lastQrPayload) return;
     lastQrPayload = payload;
     const box = document.getElementById('qr-box');
     box.innerHTML = '';
     new QRCode(box, {
       text: payload,
-      width: 220,
-      height: 220,
+      width: 260,
+      height: 260,
       colorDark: '#000000',
       colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
+      correctLevel: QRCode.CorrectLevel.L
     });
   }
 
@@ -450,7 +454,7 @@
     const qrCard = document.getElementById('cust-qr-card');
     const infoBox = document.getElementById('cust-pay-info');
 
-    if (payMethod.includes('โอน') || payMethod.toLowerCase().includes('promptpay')) {
+    if (payMethod.includes('โอน') || payMethod.toLowerCase().includes('promptpay') || payMethod.toLowerCase().includes('qr')) {
       qrCard.style.display = 'flex';
       infoBox.style.display = 'none';
       renderQR(netTotal);
@@ -474,7 +478,7 @@
     }
   }
 
-  // --- รับข้อมูลแบบ Real-time (รองรับทั้ง BroadcastChannel, storage event และ polling กันเหนียว) ---
+  // --- รับข้อมูลแบบ Real-time ---
   function checkStorage() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw && raw !== lastRawState) {
@@ -497,7 +501,6 @@
     if (ev.key === STORAGE_KEY) checkStorage();
   });
 
-  // เช็กซ้ำทุก 400ms กันกรณี WebView บางรุ่นไม่ยิง storage event ข้ามหน้าต่าง
   setInterval(checkStorage, 400);
   checkStorage();
 </script>
